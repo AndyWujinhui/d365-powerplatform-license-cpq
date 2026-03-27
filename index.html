@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamics 365 & Power Platform License CPQ 报价器</title>
+    <style>
+        :root {
+            --ms-blue: #0078d4;
+            --ms-dark-blue: #005a9e;
+            --ms-light-blue: #deecf9;
+            --ms-green: #107c10;
+            --ms-orange: #ff8c00;
+            --ms-red: #d13438;
+            --ms-purple: #5c2d91;
+            --ms-teal: #008272;
+            --ms-gray: #605e5c;
+            --ms-light-gray: #f3f2f1;
+            --ms-border: #e1dfdd;
+            --shadow: 0 2px 8px rgba(0,0,0,0.1);
+            --shadow-hover: 0 4px 16px rgba(0,0,0,0.15);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 100%);
+            color: #323130;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--ms-blue) 0%, var(--ms-dark-blue) 50%, var(--ms-purple) 100%);
+            color: white;
+            padding: 28px 40px;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            font-size: 26px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header h1 .logo {
+            width: 36px;
+            height: 36px;
+            background: white;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: var(--ms-blue);
+            font-size: 18px;
+        }
+
+        .header-sub {
+            font-size: 13px;
+            opacity: 0.85;
+            margin-top: 6px;
+            margin-left: 48px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 24px;
+        }
+
+        .main-content { display: flex; flex-direction: column; gap: 20px; }
+
+        /* Customer Info */
+        .customer-info {
+            background: white;
+            border-radius: 8px;
+            padding: 20px 24px;
+            box-shadow: var(--shadow);
+        }
+
+        .customer-info h3 {
+            font-size: 16px;
+            color: var(--ms-blue);
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .customer-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ms-gray);
+            margin-bottom: 4px;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--ms-border);
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--ms-blue);
+            box-shadow: 0 0 0 1px var(--ms-blue);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 0;
+            background: white;
+            border-radius: 8px 8px 0 0;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 14px 20px;
+            border: none;
+            background: white;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--ms-gray);
+            border-bottom: 3px solid transparent;
+            font-family: inherit;
+        }
+
+        .tab-btn:hover { background: var(--ms-light-gray); }
+
+        .tab-btn.active {
+            color: var(--ms-blue);
+            border-bottom-color: var(--ms-blue);
+            background: var(--ms-light-blue);
+        }
+
+        .tab-btn.crm { border-top: 3px solid var(--ms-blue); }
+        .tab-btn.erp { border-top: 3px solid var(--ms-green); }
+        .tab-btn.bc { border-top: 3px solid var(--ms-orange); }
+        .tab-btn.pp { border-top: 3px solid var(--ms-purple); }
+        .tab-btn.addon { border-top: 3px solid var(--ms-teal); }
+
+        /* License Cards */
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 0 0 8px 8px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .tab-content.active { display: block; }
+
+        .tab-content h3 {
+            font-size: 15px;
+            margin-bottom: 14px;
+            color: var(--ms-gray);
+        }
+
+        .license-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+            gap: 14px;
+        }
+
+        .license-card {
+            border: 1px solid var(--ms-border);
+            border-radius: 8px;
+            padding: 16px;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .license-card:hover {
+            border-color: var(--ms-blue);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .license-card.selected {
+            border-color: var(--ms-blue);
+            background: #f0f6ff;
+        }
+
+        .license-card .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+
+        .license-card .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #323130;
+            flex: 1;
+        }
+
+        .license-card .card-badge {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .badge-base { background: #e8f5e9; color: #2e7d32; }
+        .badge-attach { background: #fff3e0; color: #e65100; }
+        .badge-premium { background: #f3e5f5; color: #7b1fa2; }
+        .badge-addon { background: #e3f2fd; color: #1565c0; }
+
+        .license-card .card-price {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--ms-blue);
+            margin: 6px 0;
+        }
+
+        .license-card .card-price span {
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--ms-gray);
+        }
+
+        .license-card .card-desc {
+            font-size: 12px;
+            color: var(--ms-gray);
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        .qty-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .qty-control label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ms-gray);
+        }
+
+        .qty-control input {
+            width: 80px;
+            padding: 6px 10px;
+            border: 1px solid var(--ms-border);
+            border-radius: 4px;
+            text-align: center;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .qty-control input:focus {
+            outline: none;
+            border-color: var(--ms-blue);
+        }
+
+        .qty-control .unit { font-size: 12px; color: var(--ms-gray); }
+
+        /* Quote Summary Sidebar */
+        .sidebar {
+            position: sticky;
+            top: 100px;
+            height: fit-content;
+        }
+
+        .quote-summary {
+            background: white;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .quote-summary-header {
+            background: linear-gradient(135deg, var(--ms-blue), var(--ms-dark-blue));
+            color: white;
+            padding: 16px 20px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .quote-items {
+            padding: 16px 20px;
+            max-height: 55vh;
+            overflow-y: auto;
+        }
+
+        .quote-items::-webkit-scrollbar { width: 4px; }
+        .quote-items::-webkit-scrollbar-thumb { background: #c8c8c8; border-radius: 4px; }
+
+        .quote-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--ms-light-gray);
+            font-size: 13px;
+        }
+
+        .quote-item:last-child { border-bottom: none; }
+
+        .quote-item-name {
+            flex: 1;
+            font-weight: 500;
+        }
+
+        .quote-item-qty {
+            color: var(--ms-gray);
+            margin: 0 10px;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .quote-item-price {
+            font-weight: 600;
+            color: var(--ms-blue);
+            white-space: nowrap;
+        }
+
+        .quote-item .remove-btn {
+            background: none;
+            border: none;
+            color: var(--ms-red);
+            cursor: pointer;
+            font-size: 16px;
+            padding: 0 4px;
+            margin-left: 6px;
+            opacity: 0.6;
+        }
+
+        .quote-item .remove-btn:hover { opacity: 1; }
+
+        .quote-empty {
+            text-align: center;
+            padding: 30px 10px;
+            color: var(--ms-gray);
+            font-size: 13px;
+        }
+
+        .quote-totals {
+            padding: 16px 20px;
+            background: var(--ms-light-gray);
+            border-top: 2px solid var(--ms-border);
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .total-row.grand {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--ms-blue);
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 2px solid var(--ms-blue);
+        }
+
+        .total-row .discount-label { color: var(--ms-green); }
+
+        .quote-actions {
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: var(--ms-blue);
+            color: white;
+        }
+        .btn-primary:hover { background: var(--ms-dark-blue); }
+
+        .btn-outline {
+            background: white;
+            color: var(--ms-blue);
+            border: 1px solid var(--ms-blue);
+        }
+        .btn-outline:hover { background: var(--ms-light-blue); }
+
+        .btn-danger {
+            background: white;
+            color: var(--ms-red);
+            border: 1px solid var(--ms-red);
+        }
+        .btn-danger:hover { background: #fde7e9; }
+
+        /* Discount Settings */
+        .discount-bar {
+            background: white;
+            border-radius: 8px;
+            padding: 14px 20px;
+            box-shadow: var(--shadow);
+            margin-top: 16px;
+        }
+
+        .discount-bar h4 {
+            font-size: 14px;
+            color: var(--ms-gray);
+            margin-bottom: 10px;
+        }
+
+        .discount-options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .discount-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .discount-row label {
+            font-size: 13px;
+            flex: 1;
+        }
+
+        .discount-row input {
+            width: 70px;
+            padding: 5px 8px;
+            border: 1px solid var(--ms-border);
+            border-radius: 4px;
+            text-align: center;
+            font-size: 13px;
+            font-family: inherit;
+        }
+
+        /* Print / Export Style */
+        .print-only { display: none; }
+
+        @media print {
+            body { background: white; }
+            .header { position: relative; }
+            .tabs, .tab-content, .quote-actions, .discount-bar { display: none !important; }
+            .container { grid-template-columns: 1fr; }
+            .sidebar { position: relative; top: 0; }
+            .quote-summary { box-shadow: none; border: 1px solid #ccc; }
+            .print-only { display: block; }
+            .no-print { display: none; }
+        }
+
+        /* Currency Toggle */
+        .currency-toggle {
+            display: flex;
+            gap: 4px;
+            margin-left: auto;
+        }
+
+        .currency-btn {
+            padding: 4px 12px;
+            border: 1px solid rgba(255,255,255,0.4);
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            font-family: inherit;
+        }
+
+        .currency-btn.active {
+            background: white;
+            color: var(--ms-blue);
+            border-color: white;
+        }
+
+        .header-row {
+            display: flex;
+            align-items: center;
+        }
+
+        /* Term Toggle */
+        .term-toggle {
+            display: flex;
+            gap: 4px;
+            margin-left: 16px;
+        }
+
+        .term-btn {
+            padding: 4px 12px;
+            border: 1px solid rgba(255,255,255,0.4);
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            font-family: inherit;
+        }
+
+        .term-btn.active {
+            background: white;
+            color: var(--ms-blue);
+            border-color: white;
+        }
+
+        /* Section Title */
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--ms-dark-blue);
+            margin: 16px 0 10px;
+            padding-bottom: 6px;
+            border-bottom: 2px solid var(--ms-light-blue);
+        }
+
+        .section-title:first-child { margin-top: 0; }
+
+        /* Tooltip */
+        .tooltip {
+            position: relative;
+            cursor: help;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--ms-light-gray);
+            color: var(--ms-gray);
+            font-size: 10px;
+            font-weight: 700;
+            margin-left: 4px;
+        }
+
+        .tooltip:hover::after {
+            content: attr(data-tip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #323130;
+            color: white;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 400;
+            white-space: nowrap;
+            max-width: 280px;
+            white-space: normal;
+            z-index: 10;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        /* Print Preview Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        .modal {
+            background: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 900px;
+            max-height: 90vh;
+            overflow: auto;
+            box-shadow: 0 16px 48px rgba(0,0,0,0.2);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--ms-border);
+        }
+
+        .modal-header h2 { font-size: 18px; color: var(--ms-blue); }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--ms-gray);
+            padding: 4px 8px;
+        }
+
+        .modal-body { padding: 24px; }
+
+        .quote-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+        }
+
+        .quote-table th {
+            background: var(--ms-blue);
+            color: white;
+            padding: 10px 14px;
+            text-align: left;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .quote-table td {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--ms-border);
+            font-size: 13px;
+        }
+
+        .quote-table tr:nth-child(even) { background: #fafafa; }
+
+        .quote-table .text-right { text-align: right; }
+        .quote-table .text-center { text-align: center; }
+
+        .quote-table tfoot td {
+            font-weight: 700;
+            border-top: 2px solid var(--ms-blue);
+        }
+
+        .quote-meta {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .quote-meta-group h4 {
+            font-size: 13px;
+            color: var(--ms-gray);
+            margin-bottom: 6px;
+        }
+
+        .quote-meta-group p {
+            font-size: 14px;
+            margin-bottom: 3px;
+        }
+
+        .notice {
+            background: #fff4ce;
+            border: 1px solid #f0c800;
+            border-radius: 6px;
+            padding: 12px 16px;
+            font-size: 12px;
+            color: #6a5700;
+            margin-top: 16px;
+            line-height: 1.6;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+            .sidebar { position: relative; top: 0; }
+        }
+
+        @media (max-width: 768px) {
+            .customer-form { grid-template-columns: 1fr; }
+            .license-grid { grid-template-columns: 1fr; }
+            .header { padding: 16px 20px; }
+            .container { padding: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="header-row">
+        <h1>
+            <span class="logo">M</span>
+            Dynamics 365 & Power Platform License CPQ 报价器
+        </h1>
+        <div class="currency-toggle no-print">
+            <button class="currency-btn active" onclick="setCurrency('USD')">USD</button>
+            <button class="currency-btn" onclick="setCurrency('CNY')">CNY</button>
+            <button class="currency-btn" onclick="setCurrency('EUR')">EUR</button>
+        </div>
+        <div class="term-toggle no-print">
+            <button class="term-btn active" onclick="setTerm('monthly')">月付</button>
+            <button class="term-btn" onclick="setTerm('annual')">年付</button>
+        </div>
+    </div>
+    <div class="header-sub">基于 Microsoft 官方公开定价 (MSRP) · 价格仅供参考，实际价格以微软官方合同为准 · 最后更新: 2026年3月</div>
+</div>
+
+<div class="container">
+    <div class="main-content">
+        <!-- Customer Info -->
+        <div class="customer-info no-print">
+            <h3>📋 客户信息</h3>
+            <div class="customer-form">
+                <div class="form-group">
+                    <label>客户名称</label>
+                    <input type="text" id="customerName" placeholder="输入客户名称">
+                </div>
+                <div class="form-group">
+                    <label>联系人</label>
+                    <input type="text" id="contactName" placeholder="输入联系人">
+                </div>
+                <div class="form-group">
+                    <label>报价有效期</label>
+                    <select id="validDays">
+                        <option value="30">30 天</option>
+                        <option value="60">60 天</option>
+                        <option value="90" selected>90 天</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>许可协议类型</label>
+                    <select id="licenseAgreement">
+                        <option value="CSP">CSP (云解决方案提供商)</option>
+                        <option value="EA">EA (企业协议)</option>
+                        <option value="MCA">MCA (微软客户协议)</option>
+                        <option value="MOSP">MOSP (直接在线)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>订阅期限</label>
+                    <select id="termDuration">
+                        <option value="P1Y" selected>年度 (P1Y)</option>
+                        <option value="P1M">月度 (P1M)</option>
+                        <option value="P3Y">三年 (P3Y)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>备注</label>
+                    <input type="text" id="quoteNotes" placeholder="可选备注">
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs no-print">
+            <button class="tab-btn crm active" onclick="showTab('crm')">🏢 D365 CRM</button>
+            <button class="tab-btn erp" onclick="showTab('erp')">⚙️ D365 F&O</button>
+            <button class="tab-btn pp" onclick="showTab('pp')">⚡ Power Platform</button>
+            <button class="tab-btn addon" onclick="showTab('addon')">🔧 附加组件</button>
+        </div>
+
+        <!-- CRM Tab -->
+        <div class="tab-content active" id="tab-crm">
+            <div class="section-title">Dynamics 365 Sales</div>
+            <div class="license-grid" id="grid-sales"></div>
+
+            <div class="section-title">Dynamics 365 Customer Service</div>
+            <div class="license-grid" id="grid-cs"></div>
+
+            <div class="section-title">Dynamics 365 Field Service</div>
+            <div class="license-grid" id="grid-fs"></div>
+
+            <div class="section-title">Dynamics 365 Customer Insights</div>
+            <div class="license-grid" id="grid-ci"></div>
+
+            <div class="section-title">Dynamics 365 Project Operations (CRM)</div>
+            <div class="license-grid" id="grid-po-crm"></div>
+
+            <div class="section-title">通用许可</div>
+            <div class="license-grid" id="grid-common"></div>
+        </div>
+
+        <!-- ERP Tab -->
+        <div class="tab-content" id="tab-erp">
+            <div class="section-title">Dynamics 365 Finance</div>
+            <div class="license-grid" id="grid-fin"></div>
+
+            <div class="section-title">Dynamics 365 Supply Chain Management</div>
+            <div class="license-grid" id="grid-scm"></div>
+
+            <div class="section-title">Dynamics 365 Commerce</div>
+            <div class="license-grid" id="grid-commerce"></div>
+
+            <div class="section-title">Dynamics 365 Human Resources</div>
+            <div class="license-grid" id="grid-hr"></div>
+
+            <div class="section-title">Dynamics 365 Project Operations (F&O)</div>
+            <div class="license-grid" id="grid-po-erp"></div>
+
+            <div class="section-title">Operations 通用许可</div>
+            <div class="license-grid" id="grid-ops-common"></div>
+        </div>
+
+        <!-- Power Platform Tab -->
+        <div class="tab-content" id="tab-pp">
+            <div class="section-title">Power Apps</div>
+            <div class="license-grid" id="grid-pa"></div>
+
+            <div class="section-title">Power Automate</div>
+            <div class="license-grid" id="grid-paut"></div>
+
+            <div class="section-title">Power BI</div>
+            <div class="license-grid" id="grid-pbi"></div>
+
+            <div class="section-title">Power Pages</div>
+            <div class="license-grid" id="grid-ppages"></div>
+
+            <div class="section-title">Microsoft Copilot Studio</div>
+            <div class="license-grid" id="grid-copilot"></div>
+        </div>
+
+        <!-- Add-on Tab -->
+        <div class="tab-content" id="tab-addon">
+            <div class="section-title">Dataverse 容量</div>
+            <div class="license-grid" id="grid-dv"></div>
+
+            <div class="section-title">D365 F&O 环境 & 容量</div>
+            <div class="license-grid" id="grid-env"></div>
+
+            <div class="section-title">AI & Copilot</div>
+            <div class="license-grid" id="grid-ai"></div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="quote-summary">
+            <div class="quote-summary-header">📄 报价明细</div>
+            <div class="quote-items" id="quoteItems">
+                <div class="quote-empty">请从左侧选择许可并输入数量</div>
+            </div>
+            <div class="quote-totals" id="quoteTotals" style="display:none;">
+                <div class="total-row">
+                    <span>小计 (月)</span>
+                    <span id="subtotalMonthly">$0</span>
+                </div>
+                <div class="total-row">
+                    <span class="discount-label">折扣</span>
+                    <span class="discount-label" id="discountAmount">-$0</span>
+                </div>
+                <div class="total-row grand">
+                    <span>月度总计</span>
+                    <span id="grandTotalMonthly">$0</span>
+                </div>
+                <div class="total-row" style="margin-top:4px;">
+                    <span>年度总计</span>
+                    <span id="grandTotalAnnual">$0</span>
+                </div>
+            </div>
+            <div class="quote-actions no-print">
+                <button class="btn btn-primary" onclick="showQuotePreview()">📋 生成正式报价单</button>
+                <button class="btn btn-outline" onclick="exportCSV()">📥 导出 CSV</button>
+                <button class="btn btn-danger" onclick="clearAll()">🗑️ 清空所有</button>
+            </div>
+        </div>
+
+        <div class="discount-bar no-print">
+            <h4>💰 折扣设置</h4>
+            <div class="discount-options">
+                <div class="discount-row">
+                    <label>整体折扣 (%)</label>
+                    <input type="number" id="globalDiscount" value="0" min="0" max="100" onchange="updateQuote()">
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quote Preview Modal -->
+<div class="modal-overlay" id="quoteModal">
+    <div class="modal">
+        <div class="modal-header no-print">
+            <h2>正式报价单预览</h2>
+            <div style="display:flex;gap:8px;">
+                <button class="btn btn-primary" onclick="window.print()">🖨️ 打印 / PDF</button>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+        </div>
+        <div class="modal-body" id="quotePreviewBody"></div>
+    </div>
+</div>
+
+<script>
+// ==================== LICENSE DATA ====================
+const LICENSE_DATA = {
+    // ===== D365 CRM =====
+    sales: [
+        { id: 'sales-pro', name: 'Dynamics 365 Sales Professional', price: 65, unit: '用户/月', badge: 'base', desc: '核心销售自动化，适合基础CRM需求。包含潜在顾客、商机、报价管理。' },
+        { id: 'sales-ent', name: 'Dynamics 365 Sales Enterprise', price: 105, unit: '用户/月', badge: 'base', desc: '完整销售管理，包含预测、产品关系、Sales Insights。' },
+        { id: 'sales-prem', name: 'Dynamics 365 Sales Premium', price: 150, unit: '用户/月', badge: 'premium', desc: 'Enterprise + AI 驱动的 Sales Insights 完整功能 + Copilot。' },
+        { id: 'sales-rel', name: 'Microsoft Relationship Sales', price: 162, unit: '用户/月', badge: 'premium', desc: 'Sales Enterprise + LinkedIn Sales Navigator Enterprise。需联系微软购买。' },
+    ],
+    cs: [
+        { id: 'cs-pro', name: 'D365 Customer Service Professional', price: 50, unit: '用户/月', badge: 'base', desc: '核心客服管理，案例管理与知识库。' },
+        { id: 'cs-ent', name: 'D365 Customer Service Enterprise', price: 105, unit: '用户/月', badge: 'base', desc: '完整客服管理，全渠道、路由、AI、Copilot 功能。' },
+    ],
+    fs: [
+        { id: 'fs', name: 'Dynamics 365 Field Service', price: 105, unit: '用户/月', badge: 'base', desc: '现场服务管理，工单、调度、资产管理、IoT 集成。包含 Guides & Remote Assist (至2026年底)。' },
+        { id: 'fs-contractor', name: 'D365 Field Service Contractor', price: 50, unit: '用户/月', badge: 'addon', desc: '面向外部承包商的有限权限现场服务许可。需基础 Field Service 许可。' },
+    ],
+    ci: [
+        { id: 'ci', name: 'Dynamics 365 Customer Insights', price: 1700, unit: '租户/月', badge: 'base', desc: '统一客户画像 + 旅程编排 (原 Marketing + Customer Insights)。含10万 People Unified + 10万 People Interacted。' },
+        { id: 'ci-attach', name: 'D365 Customer Insights - Attach', price: 1000, unit: '租户/月', badge: 'attach', desc: 'D365 基础许可持有者的优惠价格，需已有 D365 CE 许可。' },
+    ],
+    'po-crm': [
+        { id: 'po-crm', name: 'D365 Project Operations (Lite)', price: 30, unit: '用户/月', badge: 'base', desc: '轻量级项目运营，交易到形式发票。适合服务型企业。' },
+    ],
+    common: [
+        { id: 'team-member', name: 'Dynamics 365 Team Member', price: 8, unit: '用户/月', badge: 'base', desc: '轻量级许可，只读访问 + 有限写入（审批、时间录入、费用录入等）。不可用于完整应用。' },
+        { id: 'ce-attach', name: 'D365 CE Attach License (随工)", ', price: 20, unit: '用户/月', badge: 'attach', desc: '已有 D365 CE 基础许可用户的后续应用 Attach 价格（如已有Sales，附加 CS）。' },
+    ],
+
+    // ===== D365 F&O =====
+    fin: [
+        { id: 'fin', name: 'Dynamics 365 Finance', price: 210, unit: '用户/月', badge: 'base', minQty: 20, desc: '财务管理：总账、AR/AP、固定资产、预算、现金银行管理。第一个 D365 F&O 应用。' },
+        { id: 'fin-prem', name: 'Dynamics 365 Finance Premium', price: 300, unit: '用户/月', badge: 'premium', minQty: 20, desc: 'Finance + Business Performance Planning (业务绩效计划)。' },
+        { id: 'fin-attach', name: 'D365 Finance (Attach)', price: 30, unit: '用户/月', badge: 'attach', minQty: 20, desc: '已有D365 F&O基础许可用户的后续Attach价格。' },
+    ],
+    scm: [
+        { id: 'scm', name: 'D365 Supply Chain Management', price: 210, unit: '用户/月', badge: 'base', minQty: 20, desc: '供应链管理：库存、仓储、生产、主计划、采购、质量管理。' },
+        { id: 'scm-attach', name: 'D365 SCM (Attach)', price: 30, unit: '用户/月', badge: 'attach', minQty: 20, desc: '已有D365 F&O基础许可用户的后续Attach价格。' },
+    ],
+    commerce: [
+        { id: 'commerce', name: 'Dynamics 365 Commerce', price: 210, unit: '用户/月', badge: 'base', minQty: 20, desc: '全渠道零售 & 电子商务：POS、电商、订单管理、促销。' },
+        { id: 'commerce-attach', name: 'D365 Commerce (Attach)', price: 30, unit: '用户/月', badge: 'attach', minQty: 20, desc: '已有D365 F&O基础许可用户的后续Attach价格。' },
+    ],
+    hr: [
+        { id: 'hr', name: 'Dynamics 365 Human Resources', price: 135, unit: '用户/月', badge: 'base', minQty: 5, desc: '人力资源管理：员工自助、休假、福利、薪资集成。' },
+        { id: 'hr-attach', name: 'D365 HR (Attach)', price: 30, unit: '用户/月', badge: 'attach', minQty: 5, desc: '已有D365 F&O基础许可用户的后续Attach价格。' },
+    ],
+    'po-erp': [
+        { id: 'po-erp', name: 'D365 Project Operations', price: 135, unit: '用户/月', badge: 'base', minQty: 20, desc: '完整项目运营（集成 F&O）：项目会计、资源管理、计费。' },
+        { id: 'po-erp-attach', name: 'D365 Project Ops (Attach)', price: 30, unit: '用户/月', badge: 'attach', minQty: 20, desc: '已有D365 F&O基础许可用户的后续Attach价格。' },
+    ],
+    'ops-common': [
+        { id: 'ops-activity', name: 'D365 Operations – Activity', price: 50, unit: '用户/月', badge: 'base', desc: '为需完成特定 F&O 任务（如时间/费用录入、基础操作）的用户，功能受限。' },
+        { id: 'ops-device', name: 'D365 Operations – Device', price: 75, unit: '设备/月', badge: 'base', desc: '为共享设备（如车间终端、仓库扫描器）的 F&O 许可。' },
+        { id: 'ops-team-member', name: 'Dynamics 365 Team Member', price: 8, unit: '用户/月', badge: 'base', desc: '轻量级许可，只读访问 + 有限写入（审批、时间录入、费用录入等）。适用于 F&O 和 CE 应用。' },
+    ],
+
+    // ===== Power Platform =====
+    pa: [
+        { id: 'pa-prem', name: 'Power Apps Premium', price: 20, unit: '用户/月', badge: 'base', desc: '无限自定义应用（Canvas + Model-driven），含 Dataverse、Premium 连接器、自定义连接器。2000+用户可享$12/用户/月。' },
+        { id: 'pa-perapp', name: 'Power Apps per App', price: 5, unit: '用户/应用/月', badge: 'base', desc: '按应用付费，每个用户每个应用 $5/月。适合特定场景的轻量使用。' },
+    ],
+    paut: [
+        { id: 'pa-premium', name: 'Power Automate Premium', price: 15, unit: '用户/月', badge: 'base', desc: '云流 + attended RPA (桌面流) + 有限 Process Mining。每用户无限流。' },
+        { id: 'pa-process', name: 'Power Automate Process', price: 150, unit: '机器人/月', badge: 'base', desc: 'Unattended RPA 机器人，按 Bot 计费。适合无人值守自动化和关键业务流程。' },
+        { id: 'pa-hosted-rpa', name: 'Power Automate Hosted RPA', price: 215, unit: '机器人/月', badge: 'addon', desc: '托管 RPA 附加组件，含虚拟机。需 Premium 或 Process 前置许可。' },
+    ],
+    pbi: [
+        { id: 'pbi-pro', name: 'Power BI Pro', price: 10, unit: '用户/月', badge: 'base', desc: '商业智能分析与报表共享。注：已包含在 M365 E5 中。' },
+        { id: 'pbi-ppu', name: 'Power BI Premium Per User', price: 20, unit: '用户/月', badge: 'premium', desc: 'Pro + 高级功能：大型数据集、分页报表、AI 功能、部署管道。' },
+        { id: 'pbi-prem-cap', name: 'Power BI Premium (P1 Capacity)', price: 4995, unit: '容量/月', badge: 'premium', desc: '组织级 Premium 容量。面向大规模部署。P1 起步。' },
+        { id: 'pbi-embedded', name: 'Power BI Embedded (A1)', price: 735, unit: '容量/月', badge: 'addon', desc: 'ISV嵌入式分析，按容量计费。按需暂停/恢复。' },
+    ],
+    ppages: [
+        { id: 'pp-auth', name: 'Power Pages (认证用户)', price: 200, unit: '100用户/站点/月', badge: 'base', desc: '面向认证用户的外部门户网站。按100用户包计费。' },
+        { id: 'pp-anon', name: 'Power Pages (匿名用户)', price: 75, unit: '500用户/站点/月', badge: 'base', desc: '面向匿名用户的外部门户网站。按500用户包计费。' },
+    ],
+    copilot: [
+        { id: 'copilot-studio', name: 'Microsoft Copilot Studio', price: 200, unit: '租户/月', badge: 'base', desc: '智能聊天机器人与 AI Agent 构建平台。含 25,000 Copilot Credits/月。' },
+        { id: 'copilot-studio-extra', name: 'Copilot Studio 额外消息包', price: 100, unit: '包/月', badge: 'addon', desc: '额外 25,000 Copilot Credits/月 加量包。' },
+    ],
+
+    // ===== Add-ons =====
+    dv: [
+        { id: 'dv-db', name: 'Dataverse Database Capacity', price: 40, unit: 'GB/月', badge: 'addon', desc: 'Dataverse 数据库额外容量，1 GB 增量。' },
+        { id: 'dv-file', name: 'Dataverse File Capacity', price: 2, unit: 'GB/月', badge: 'addon', desc: 'Dataverse 文件存储额外容量，1 GB 增量。' },
+        { id: 'dv-log', name: 'Dataverse Log Capacity', price: 10, unit: 'GB/月', badge: 'addon', desc: 'Dataverse 审计日志存储额外容量。' },
+        { id: 'pp-requests', name: 'Power Platform Requests', price: 50, unit: '10K请求/天/月', badge: 'addon', desc: '增加每日 API 请求限额（10,000/天）。' },
+    ],
+    env: [
+        { id: 'fo-sandbox-t2', name: 'D365 F&O Sandbox Tier 2', price: 315, unit: '环境/月', badge: 'addon', desc: '标准验收测试 (UAT) 沙箱环境。' },
+        { id: 'fo-sandbox-t3', name: 'D365 F&O Sandbox Tier 3', price: 835, unit: '环境/月', badge: 'addon', desc: '高级沙箱（性能测试）。' },
+        { id: 'fo-sandbox-t4', name: 'D365 F&O Sandbox Tier 4', price: 2500, unit: '环境/月', badge: 'addon', desc: '高性能沙箱（大规模测试）。' },
+        { id: 'fo-sandbox-t5', name: 'D365 F&O Sandbox Tier 5', price: 3750, unit: '环境/月', badge: 'addon', desc: '最高性能沙箱。' },
+        { id: 'fo-db-cap', name: 'D365 F&O DB Capacity (1GB)', price: 40, unit: 'GB/月', badge: 'addon', desc: 'F&O 数据库额外容量。' },
+        { id: 'fo-file-cap', name: 'D365 F&O File Capacity (1GB)', price: 2, unit: 'GB/月', badge: 'addon', desc: 'F&O 文件存储额外容量。' },
+    ],
+    ai: [
+        { id: 'ai-builder', name: 'AI Builder Capacity', price: 500, unit: '单元/月', badge: 'addon', desc: 'AI Builder 容量单元，1M服务积分/单元/月。用于表单处理、对象检测、预测等 AI 模型。' },
+        { id: 'm365-copilot', name: 'Microsoft 365 Copilot', price: 30, unit: '用户/月', badge: 'premium', desc: 'M365 Copilot (Word/Excel/Teams/Outlook 等)。D365 Sales Enterprise/Premium 含基础 Copilot 功能。' },
+        { id: 'copilot-credits', name: 'Copilot Credits Pack', price: 100, unit: '25K Credits/月', badge: 'addon', desc: '用于 Copilot Studio、D365 Copilot 功能的额外 Credits 包。' },
+    ],
+};
+
+// Exchange rates (approximate)
+const FX_RATES = { USD: 1, CNY: 7.25, EUR: 0.92 };
+const CURRENCY_SYMBOLS = { USD: '$', CNY: '¥', EUR: '€' };
+
+let currentCurrency = 'USD';
+let currentTerm = 'monthly'; // 'monthly' or 'annual'
+let quoteItems = {};
+
+// ==================== INITIALIZATION ====================
+function init() {
+    renderLicenseGrid('grid-sales', LICENSE_DATA.sales);
+    renderLicenseGrid('grid-cs', LICENSE_DATA.cs);
+    renderLicenseGrid('grid-fs', LICENSE_DATA.fs);
+    renderLicenseGrid('grid-ci', LICENSE_DATA.ci);
+    renderLicenseGrid('grid-po-crm', LICENSE_DATA['po-crm']);
+    renderLicenseGrid('grid-common', LICENSE_DATA.common);
+    renderLicenseGrid('grid-fin', LICENSE_DATA.fin);
+    renderLicenseGrid('grid-scm', LICENSE_DATA.scm);
+    renderLicenseGrid('grid-commerce', LICENSE_DATA.commerce);
+    renderLicenseGrid('grid-hr', LICENSE_DATA.hr);
+    renderLicenseGrid('grid-po-erp', LICENSE_DATA['po-erp']);
+    renderLicenseGrid('grid-ops-common', LICENSE_DATA['ops-common']);
+    renderLicenseGrid('grid-pa', LICENSE_DATA.pa);
+    renderLicenseGrid('grid-paut', LICENSE_DATA.paut);
+    renderLicenseGrid('grid-pbi', LICENSE_DATA.pbi);
+    renderLicenseGrid('grid-ppages', LICENSE_DATA.ppages);
+    renderLicenseGrid('grid-copilot', LICENSE_DATA.copilot);
+    renderLicenseGrid('grid-dv', LICENSE_DATA.dv);
+    renderLicenseGrid('grid-env', LICENSE_DATA.env);
+    renderLicenseGrid('grid-ai', LICENSE_DATA.ai);
+}
+
+// ==================== RENDERING ====================
+function renderLicenseGrid(gridId, items) {
+    const grid = document.getElementById(gridId);
+    if (!grid) return;
+    grid.innerHTML = items.map(item => {
+        const badgeClass = {
+            base: 'badge-base', attach: 'badge-attach',
+            premium: 'badge-premium', addon: 'badge-addon'
+        }[item.badge] || 'badge-base';
+        const badgeText = {
+            base: '基础', attach: 'Attach', premium: '高级', addon: '附加'
+        }[item.badge] || '';
+
+        const displayPrice = convertPrice(item.price);
+        const sym = CURRENCY_SYMBOLS[currentCurrency];
+
+        return `
+        <div class="license-card" id="card-${item.id}" data-id="${item.id}">
+            <div class="card-header">
+                <div class="card-title">${item.name}</div>
+                <span class="card-badge ${badgeClass}">${badgeText}</span>
+            </div>
+            <div class="card-price">${sym}${displayPrice.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0})} <span>/${item.unit}</span></div>
+            <div class="card-desc">${item.desc}</div>
+            ${item.minQty ? `<div style="font-size:11px;color:#d83b01;font-weight:600;margin-bottom:6px;">⚠ 最小起订量: ${item.minQty} seats</div>` : ''}
+            <div class="qty-control">
+                <label>数量:</label>
+                <input type="number" min="0" value="${quoteItems[item.id]?.qty || 0}"
+                    onchange="setQty('${item.id}', this.value)"
+                    onfocus="this.select()"
+                    ${item.minQty ? `data-min-qty="${item.minQty}"` : ''}>
+                <span class="unit">${item.unit}</span>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function convertPrice(usdPrice) {
+    const rate = FX_RATES[currentCurrency] || 1;
+    return Math.round(usdPrice * rate);
+}
+
+function formatPrice(amount) {
+    const sym = CURRENCY_SYMBOLS[currentCurrency];
+    return sym + amount.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+}
+
+// ==================== TABS ====================
+function showTab(tabName) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tabName).classList.add('active');
+    document.querySelector(`.tab-btn.${tabName}`).classList.add('active');
+}
+
+// ==================== CURRENCY & TERM ====================
+function setCurrency(cur) {
+    currentCurrency = cur;
+    document.querySelectorAll('.currency-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.currency-btn[onclick="setCurrency('${cur}')"]`).classList.add('active');
+    refreshAll();
+}
+
+function setTerm(term) {
+    currentTerm = term;
+    document.querySelectorAll('.term-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.term-btn[onclick="setTerm('${term}')"]`).classList.add('active');
+    updateQuote();
+}
+
+function refreshAll() {
+    // Re-render all grids with updated prices
+    Object.entries({
+        'grid-sales': 'sales', 'grid-cs': 'cs', 'grid-fs': 'fs',
+        'grid-ci': 'ci', 'grid-po-crm': 'po-crm', 'grid-common': 'common',
+        'grid-fin': 'fin', 'grid-scm': 'scm', 'grid-commerce': 'commerce',
+        'grid-hr': 'hr', 'grid-po-erp': 'po-erp', 'grid-ops-common': 'ops-common',
+        'grid-pa': 'pa', 'grid-paut': 'paut',
+        'grid-pbi': 'pbi', 'grid-ppages': 'ppages', 'grid-copilot': 'copilot',
+        'grid-dv': 'dv', 'grid-env': 'env', 'grid-ai': 'ai'
+    }).forEach(([gridId, dataKey]) => {
+        renderLicenseGrid(gridId, LICENSE_DATA[dataKey]);
+    });
+    updateQuote();
+}
+
+// ==================== QUOTE MANAGEMENT ====================
+function findLicenseById(id) {
+    for (const group of Object.values(LICENSE_DATA)) {
+        const item = group.find(l => l.id === id);
+        if (item) return item;
+    }
+    return null;
+}
+
+function setQty(id, value) {
+    const qty = parseInt(value) || 0;
+    const license = findLicenseById(id);
+    if (qty > 0) {
+        if (license) {
+            if (license.minQty && qty < license.minQty) {
+                alert(`「${license.name}」最小起订量为 ${license.minQty} seats，请输入不少于 ${license.minQty} 的数量。`);
+                const card = document.getElementById('card-' + id);
+                if (card) {
+                    const input = card.querySelector('input[type="number"]');
+                    if (input) input.value = quoteItems[id]?.qty || 0;
+                }
+                return;
+            }
+            quoteItems[id] = { ...license, qty };
+            const card = document.getElementById('card-' + id);
+            if (card) card.classList.add('selected');
+        }
+    } else {
+        delete quoteItems[id];
+        const card = document.getElementById('card-' + id);
+        if (card) card.classList.remove('selected');
+    }
+    updateQuote();
+}
+
+function removeItem(id) {
+    delete quoteItems[id];
+    const card = document.getElementById('card-' + id);
+    if (card) {
+        card.classList.remove('selected');
+        const input = card.querySelector('input[type="number"]');
+        if (input) input.value = 0;
+    }
+    updateQuote();
+}
+
+function updateQuote() {
+    const itemsDiv = document.getElementById('quoteItems');
+    const totalsDiv = document.getElementById('quoteTotals');
+    const entries = Object.values(quoteItems);
+
+    if (entries.length === 0) {
+        itemsDiv.innerHTML = '<div class="quote-empty">请从左侧选择许可并输入数量</div>';
+        totalsDiv.style.display = 'none';
+        return;
+    }
+
+    const multiplier = currentTerm === 'annual' ? 12 : 1;
+    const termLabel = currentTerm === 'annual' ? '/年' : '/月';
+
+    let html = '';
+    let subtotal = 0;
+
+    entries.forEach(item => {
+        const linePrice = convertPrice(item.price) * item.qty * multiplier;
+        subtotal += linePrice;
+        html += `
+        <div class="quote-item">
+            <div class="quote-item-name">${item.name}</div>
+            <div class="quote-item-qty">×${item.qty}</div>
+            <div class="quote-item-price">${formatPrice(linePrice)}${termLabel}</div>
+            <button class="remove-btn" onclick="removeItem('${item.id}')" title="移除">&times;</button>
+        </div>`;
+    });
+
+    itemsDiv.innerHTML = html;
+    totalsDiv.style.display = 'block';
+
+    const discountPct = parseFloat(document.getElementById('globalDiscount').value) || 0;
+    const discountAmt = Math.round(subtotal * discountPct / 100);
+    const grandTotal = subtotal - discountAmt;
+
+    const monthlyGrand = currentTerm === 'annual' ? Math.round(grandTotal / 12) : grandTotal;
+    const annualGrand = currentTerm === 'annual' ? grandTotal : grandTotal * 12;
+
+    document.getElementById('subtotalMonthly').textContent = formatPrice(currentTerm === 'annual' ? Math.round(subtotal / 12) : subtotal);
+    document.getElementById('discountAmount').textContent = '-' + formatPrice(currentTerm === 'annual' ? Math.round(discountAmt / 12) : discountAmt);
+    document.getElementById('grandTotalMonthly').textContent = formatPrice(monthlyGrand);
+    document.getElementById('grandTotalAnnual').textContent = formatPrice(annualGrand);
+
+    // Update labels
+    document.querySelector('#quoteTotals .total-row:first-child span:first-child').textContent = '小计 (月)';
+    document.querySelector('#quoteTotals .total-row.grand span:first-child').textContent = '月度总计';
+}
+
+function clearAll() {
+    if (!confirm('确定清空所有已选许可？')) return;
+    quoteItems = {};
+    document.querySelectorAll('.license-card.selected').forEach(c => c.classList.remove('selected'));
+    document.querySelectorAll('.qty-control input[type="number"]').forEach(i => i.value = 0);
+    document.getElementById('globalDiscount').value = 0;
+    updateQuote();
+}
+
+// ==================== QUOTE PREVIEW ====================
+function showQuotePreview() {
+    const entries = Object.values(quoteItems);
+    if (entries.length === 0) {
+        alert('请先选择至少一项许可！');
+        return;
+    }
+
+    const customerName = document.getElementById('customerName').value || '(未填写)';
+    const contactName = document.getElementById('contactName').value || '(未填写)';
+    const validDays = document.getElementById('validDays').value;
+    const agreement = document.getElementById('licenseAgreement');
+    const agreementText = agreement.options[agreement.selectedIndex].text;
+    const term = document.getElementById('termDuration');
+    const termText = term.options[term.selectedIndex].text;
+    const notes = document.getElementById('quoteNotes').value;
+
+    const today = new Date();
+    const validUntil = new Date(today);
+    validUntil.setDate(validUntil.getDate() + parseInt(validDays));
+
+    const discountPct = parseFloat(document.getElementById('globalDiscount').value) || 0;
+    const sym = CURRENCY_SYMBOLS[currentCurrency];
+
+    let tableRows = '';
+    let subtotal = 0;
+    let idx = 1;
+
+    entries.forEach(item => {
+        const unitPrice = convertPrice(item.price);
+        const lineTotal = unitPrice * item.qty;
+        const annualTotal = lineTotal * 12;
+        subtotal += lineTotal;
+        tableRows += `
+        <tr>
+            <td class="text-center">${idx++}</td>
+            <td>${item.name}</td>
+            <td class="text-center">${item.unit}</td>
+            <td class="text-center">${item.qty}</td>
+            <td class="text-right">${sym}${unitPrice.toLocaleString()}</td>
+            <td class="text-right">${sym}${lineTotal.toLocaleString()}</td>
+            <td class="text-right">${sym}${annualTotal.toLocaleString()}</td>
+        </tr>`;
+    });
+
+    const discountAmt = Math.round(subtotal * discountPct / 100);
+    const monthlyTotal = subtotal - discountAmt;
+    const annualSubtotal = subtotal * 12;
+    const annualDiscount = discountAmt * 12;
+    const annualTotal = monthlyTotal * 12;
+
+    const body = document.getElementById('quotePreviewBody');
+    body.innerHTML = `
+    <div style="text-align:center; margin-bottom:20px;">
+        <h2 style="color:${getComputedStyle(document.documentElement).getPropertyValue('--ms-blue')}; margin-bottom:4px;">
+            Microsoft Dynamics 365 & Power Platform 许可报价单
+        </h2>
+        <div style="color:#605e5c; font-size:13px;">Quote Reference: Q-${today.getFullYear()}${String(today.getMonth()+1).padStart(2,'0')}${String(today.getDate()).padStart(2,'0')}-${Math.random().toString(36).substr(2,5).toUpperCase()}</div>
+    </div>
+
+    <div class="quote-meta">
+        <div class="quote-meta-group">
+            <h4>客户信息</h4>
+            <p><strong>客户名称:</strong> ${escapeHtml(customerName)}</p>
+            <p><strong>联系人:</strong> ${escapeHtml(contactName)}</p>
+        </div>
+        <div class="quote-meta-group">
+            <h4>报价信息</h4>
+            <p><strong>报价日期:</strong> ${formatDate(today)}</p>
+            <p><strong>有效期至:</strong> ${formatDate(validUntil)}</p>
+            <p><strong>协议类型:</strong> ${escapeHtml(agreementText)}</p>
+            <p><strong>订阅期限:</strong> ${escapeHtml(termText)}</p>
+            <p><strong>货币:</strong> ${currentCurrency}</p>
+        </div>
+    </div>
+
+    <table class="quote-table">
+        <thead>
+            <tr>
+                <th class="text-center" style="width:40px;">#</th>
+                <th>许可名称</th>
+                <th class="text-center">计费单位</th>
+                <th class="text-center">数量</th>
+                <th class="text-right">单价/月</th>
+                <th class="text-right">月费小计</th>
+                <th class="text-right">年费小计</th>
+            </tr>
+        </thead>
+        <tbody>${tableRows}</tbody>
+        <tfoot>
+            <tr>
+                <td colspan="5" class="text-right">月度小计</td>
+                <td class="text-right">${sym}${subtotal.toLocaleString()}</td>
+                <td class="text-right">${sym}${annualSubtotal.toLocaleString()}</td>
+            </tr>
+            ${discountPct > 0 ? `
+            <tr>
+                <td colspan="5" class="text-right" style="color:#107c10;">折扣 (${discountPct}%)</td>
+                <td class="text-right" style="color:#107c10;">-${sym}${discountAmt.toLocaleString()}</td>
+                <td class="text-right" style="color:#107c10;">-${sym}${annualDiscount.toLocaleString()}</td>
+            </tr>` : ''}
+            <tr style="font-size:15px;">
+                <td colspan="5" class="text-right" style="color:#0078d4;">合计</td>
+                <td class="text-right" style="color:#0078d4;">${sym}${monthlyTotal.toLocaleString()}/月</td>
+                <td class="text-right" style="color:#0078d4;">${sym}${annualTotal.toLocaleString()}/年</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    ${notes ? `<p style="margin-top:12px;font-size:13px;"><strong>备注:</strong> ${escapeHtml(notes)}</p>` : ''}
+
+    <div class="notice">
+        <strong>重要说明:</strong><br>
+        1. 以上价格为 Microsoft 建议零售价 (MSRP/ERP)，实际成交价格可能因协议类型、数量折扣及区域因素有所不同，以最终签订合同为准。<br>
+        2. Attach 许可需已拥有同一用户的 D365 基础许可方可使用。<br>
+        3. D365 Finance, SCM, Commerce, HR, Project Operations 首个应用按 Base 价格计费，后续应用可享 Attach ($30/用户/月) 优惠价。<br>
+        4. Team Member 许可仅提供有限功能（只读 + 审批/时间/费用录入），不可替代完整应用许可。<br>
+        5. Power Platform 许可含在部分 D365 许可中 (有限使用权)，独立许可提供完整功能。<br>
+        6. 价格可能根据微软官方调价而变化，建议参考最新 <a href="https://go.microsoft.com/fwlink/?LinkId=866544" target="_blank">Dynamics 365 Licensing Guide</a> 和 <a href="https://go.microsoft.com/fwlink/?linkid=2085130" target="_blank">Power Platform Licensing Guide</a>。<br>
+        7. 本报价不构成正式合同要约。
+    </div>`;
+
+    document.getElementById('quoteModal').classList.add('active');
+}
+
+function closeModal() {
+    document.getElementById('quoteModal').classList.remove('active');
+}
+
+// ==================== CSV EXPORT ====================
+function exportCSV() {
+    const entries = Object.values(quoteItems);
+    if (entries.length === 0) {
+        alert('请先选择至少一项许可！');
+        return;
+    }
+
+    const sym = CURRENCY_SYMBOLS[currentCurrency];
+    const discountPct = parseFloat(document.getElementById('globalDiscount').value) || 0;
+
+    // BOM for UTF-8
+    let csv = '\uFEFF';
+    csv += '序号,许可名称,计费单位,数量,单价(月),月费小计,年费小计\n';
+
+    let subtotal = 0;
+    entries.forEach((item, i) => {
+        const unitPrice = convertPrice(item.price);
+        const lineTotal = unitPrice * item.qty;
+        subtotal += lineTotal;
+        csv += `${i + 1},"${item.name}",${item.unit},${item.qty},${sym}${unitPrice},${sym}${lineTotal},${sym}${lineTotal * 12}\n`;
+    });
+
+    csv += `\n,月度小计,,,,,${sym}${subtotal}\n`;
+    if (discountPct > 0) {
+        const disc = Math.round(subtotal * discountPct / 100);
+        csv += `,折扣 (${discountPct}%),,,,,"-${sym}${disc}"\n`;
+        csv += `,月度合计,,,,,"${sym}${subtotal - disc}"\n`;
+        csv += `,年度合计,,,,,"${sym}${(subtotal - disc) * 12}"\n`;
+    } else {
+        csv += `,年度合计,,,,,"${sym}${subtotal * 12}"\n`;
+    }
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const customerName = document.getElementById('customerName').value || 'Quote';
+    a.download = `D365-Quote-${customerName}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+// ==================== UTILITIES ====================
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+function formatDate(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+// Close modal on Escape
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+});
+
+// Click outside modal to close
+document.getElementById('quoteModal').addEventListener('click', e => {
+    if (e.target === document.getElementById('quoteModal')) closeModal();
+});
+
+// Initialize
+init();
+</script>
+
+</body>
+</html>
